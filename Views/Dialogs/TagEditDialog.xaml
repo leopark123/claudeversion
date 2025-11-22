@@ -1,0 +1,42 @@
+﻿<Window x:Class="OpcPlcConnector.Views.Dialogs.TagEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="标签编辑" Height="450" Width="400" WindowStartupLocation="CenterOwner">
+    <Grid Margin="15">
+        <StackPanel>
+            <Label Content="标签名称:"/>
+            <TextBox x:Name="txtName" Margin="0,0,0,5"/>
+
+            <Label Content="PLC 路径/地址:"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="txtPath"/>
+                <Button Content="..." Grid.Column="1" Width="30" Click="BtnBrowse_Click"/>
+            </Grid>
+
+            <Label Content="数据类型:"/>
+            <ComboBox x:Name="cmbType" Margin="0,0,0,5">
+                <ComboBoxItem Content="Int32"/>
+                <ComboBoxItem Content="Float"/>
+                <ComboBoxItem Content="Bool"/>
+            </ComboBox>
+
+            <Label Content="正常范围 (Min - Max):"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBox x:Name="txtMin" Width="80"/>
+                <TextBlock Text=" - " VerticalAlignment="Center"/>
+                <TextBox x:Name="txtMax" Width="80"/>
+            </StackPanel>
+
+            <CheckBox x:Name="chkMonitor" Content="启用监控" Margin="0,10" IsChecked="True"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+                <Button Content="保存" Width="80" Click="BtnOk_Click" IsDefault="True"/>
+                <Button Content="取消" Width="80" Margin="10,0,0,0" IsCancel="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

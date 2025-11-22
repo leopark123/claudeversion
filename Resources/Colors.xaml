@@ -1,0 +1,11 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="PrimaryColor">#007ACC</Color>
+    <Color x:Key="SuccessColor">#4CAF50</Color>
+    <Color x:Key="DangerColor">#F44336</Color>
+    <Color x:Key="WarningColor">#FFC107</Color>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+    <SolidColorBrush x:Key="BackgroundLightBrush" Color="#F9F9F9"/>
+</ResourceDictionary>
