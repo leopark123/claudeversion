@@ -14,6 +14,7 @@ namespace OpcPlcConnector.ViewModels
         private readonly DatabaseManager _dbManager;
         private readonly DataCollectionService _collectionService;
         private readonly IDialogService _dialogService;
+        
 
         // --- 构造函数 (依赖注入) ---
         public MainViewModel(PlcCommunicationManager plc, DatabaseManager db, DataCollectionService collection, IDialogService dialog)
@@ -43,6 +44,9 @@ namespace OpcPlcConnector.ViewModels
             _collectionService.LogMessage += OnLogMessage;
             _collectionService.AlarmTriggered += OnAlarmTriggered;
         }
+
+
+        
 
         // --- 界面状态属性 ---
         private string _connectionStatus = "就绪";
@@ -97,7 +101,7 @@ namespace OpcPlcConnector.ViewModels
 
         // --- 输入参数绑定 ---
         public string OpcServerUrl { get; set; } = "opcda://localhost/RSLinx OPC Server";
-        public string EipIp { get; set; } = "192.168.1.100";
+        public string EipIp { get; set; } = "127.0.0.1";
         public string EipPath { get; set; } = "1,0";
         public int EipPlcTypeIndex { get; set; } = 0; // 0:ControlLogix, 1:Micro800
         public int EipProtocolIndex { get; set; } = 0; // 0:EIP, 1:Modbus
@@ -243,5 +247,7 @@ namespace OpcPlcConnector.ViewModels
             4 => typeof(double),
             _ => typeof(int)
         };
+
+
     }
 }

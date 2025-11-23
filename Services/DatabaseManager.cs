@@ -99,6 +99,7 @@ namespace OpcPlcConnector.Services
             {
                 using (var cmd = new SqliteCommand(sql, _connection)) cmd.ExecuteNonQuery();
             }
+           
         }
 
         // --- Device CRUD ---
@@ -334,6 +335,7 @@ namespace OpcPlcConnector.Services
                 cmd.ExecuteNonQuery();
             }
         }
+
 
         private void Log(string msg) => LogMessage?.Invoke(this, msg);
         public void Dispose() { _connection?.Close(); _connection?.Dispose(); }
