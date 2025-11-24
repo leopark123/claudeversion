@@ -1,253 +1,516 @@
-﻿using System;
-using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Threading; // 用于 Dispatcher
-using OpcPlcConnector.Core;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using OpcPlcConnector.Models;
 using OpcPlcConnector.Services;
+using System;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace OpcPlcConnector.ViewModels
 {
-    public class MainViewModel : ObservableObject
+    /// <summary>
+    /// 主窗口视图模型 - 完整版（使用事件）
+    /// 职责：导航管理、用户信息显示、系统状态显示
+    /// </summary>
+    public partial class MainViewModel : ObservableObject
     {
-        private readonly PlcCommunicationManager _plcManager;
-        private readonly DatabaseManager _dbManager;
-        private readonly DataCollectionService _collectionService;
+        #region 私有字段
+
         private readonly IDialogService _dialogService;
-        
+        private readonly IAuthenticationService _authService;
+        private readonly PlcCommunicationManager _plcManager;
+        private readonly DataCollectionService _collectionService;
+        private readonly NavigationService _navigationService;
+        private DispatcherTimer _statusTimer;
+        private PerformanceCounter _cpuCounter;
 
-        // --- 构造函数 (依赖注入) ---
-        public MainViewModel(PlcCommunicationManager plc, DatabaseManager db, DataCollectionService collection, IDialogService dialog)
+        #endregion
+
+        #region 构造函数
+
+        public MainViewModel(
+            PlcCommunicationManager plcManager,
+            DatabaseManager dbManager,
+            DataCollectionService collectionService,
+            IDialogService dialogService,
+            IAuthenticationService authService,
+             NavigationService navigationService,
+            IMqttService mqttService)
         {
-            _plcManager = plc;
-            _dbManager = db;
-            _collectionService = collection;
-            _dialogService = dialog;
+            _plcManager = plcManager ?? throw new ArgumentNullException(nameof(plcManager));
+            _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
+            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+            _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+            _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
 
-            // 初始化命令
-            ConnectCommand = new RelayCommand(ExecuteConnect);
-            ReadCommand = new RelayCommand(ExecuteRead, _ => IsConnected);
-            WriteCommand = new RelayCommand(ExecuteWrite, _ => IsConnected);
-            SubscribeCommand = new RelayCommand(ExecuteSubscribe, _ => IsConnected);
-            UnsubscribeCommand = new RelayCommand(ExecuteUnsubscribe, _ => IsConnected);
+            // 订阅导航服务事件
+            _navigationService.Navigated += OnNavigated;
 
-            OpenConfigCommand = new RelayCommand(_ => _dialogService.ShowConfigurationWindow());
-            OpenAnalysisCommand = new RelayCommand(_ => _dialogService.ShowAnalysisWindow());
+            System.Diagnostics.Debug.WriteLine("🏗️ MainViewModel 构造函数开始");
 
-            StartCollectionCommand = new RelayCommand(ExecuteStartCollection, _ => IsConnected);
-            StopCollectionCommand = new RelayCommand(ExecuteStopCollection);
-            ClearLogCommand = new RelayCommand(_ => Logs.Clear());
-
-            // 订阅服务层事件
-            _plcManager.LogMessage += OnLogMessage;
-            _dbManager.LogMessage += OnLogMessage;
-            _collectionService.LogMessage += OnLogMessage;
-            _collectionService.AlarmTriggered += OnAlarmTriggered;
-        }
-
-
-        
-
-        // --- 界面状态属性 ---
-        private string _connectionStatus = "就绪";
-        public string ConnectionStatus
-        {
-            get => _connectionStatus;
-            set => SetProperty(ref _connectionStatus, value);
-        }
-
-        private bool _isConnected;
-        public bool IsConnected
-        {
-            get => _isConnected;
-            set
-            {
-                if (SetProperty(ref _isConnected, value))
-                {
-                    ConnectBtnText = value ? "断开" : "连接";
-                    // 刷新命令可用性
-                    ReadCommand.RaiseCanExecuteChanged();
-                    WriteCommand.RaiseCanExecuteChanged();
-                    SubscribeCommand.RaiseCanExecuteChanged();
-                    StartCollectionCommand.RaiseCanExecuteChanged();
-                }
-            }
-        }
-
-        private string _connectBtnText = "连接";
-        public string ConnectBtnText
-        {
-            get => _connectBtnText;
-            set => SetProperty(ref _connectBtnText, value);
-        }
-
-        // --- 模式切换 ---
-        private bool _isOpcMode = true;
-        public bool IsOpcMode
-        {
-            get => _isOpcMode;
-            set
-            {
-                if (SetProperty(ref _isOpcMode, value))
-                {
-                    _plcManager.SetMode(value ? CommunicationMode.OPC_DA : CommunicationMode.LibPlcTag);
-                    OnPropertyChanged(nameof(IsConfigVisible_Opc));
-                    OnPropertyChanged(nameof(IsConfigVisible_Eip));
-                }
-            }
-        }
-        public bool IsConfigVisible_Opc => IsOpcMode;
-        public bool IsConfigVisible_Eip => !IsOpcMode;
-
-        // --- 输入参数绑定 ---
-        public string OpcServerUrl { get; set; } = "opcda://localhost/RSLinx OPC Server";
-        public string EipIp { get; set; } = "127.0.0.1";
-        public string EipPath { get; set; } = "1,0";
-        public int EipPlcTypeIndex { get; set; } = 0; // 0:ControlLogix, 1:Micro800
-        public int EipProtocolIndex { get; set; } = 0; // 0:EIP, 1:Modbus
-
-        public string TagPath { get; set; } = "TestTag";
-        public int DataTypeIndex { get; set; } = 0;
-        public string WriteValue { get; set; }
-        public string UpdateRate { get; set; } = "1000";
-
-        // --- 集合数据 ---
-        public ObservableCollection<string> Logs { get; } = new ObservableCollection<string>();
-        public ObservableCollection<string> Subscriptions { get; } = new ObservableCollection<string>();
-
-        // --- 命令定义 ---
-        public RelayCommand ConnectCommand { get; }
-        public RelayCommand ReadCommand { get; }
-        public RelayCommand WriteCommand { get; }
-        public RelayCommand SubscribeCommand { get; }
-        public RelayCommand UnsubscribeCommand { get; }
-        public RelayCommand OpenConfigCommand { get; }
-        public RelayCommand OpenAnalysisCommand { get; }
-        public RelayCommand StartCollectionCommand { get; }
-        public RelayCommand StopCollectionCommand { get; }
-        public RelayCommand ClearLogCommand { get; }
-
-        // --- 业务逻辑实现 ---
-        private void ExecuteConnect(object obj)
-        {
             try
             {
-                if (!IsConnected)
+                // 构建导航菜单
+                NavigationItems = NavigationMenuBuilder.BuildNavigationMenu();
+
+                // 更新用户信息
+                UpdateCurrentUserInfo();
+
+                // 订阅认证事件
+                _authService.AuthenticationChanged += OnAuthenticationChanged;
+
+                // 订阅PLC和采集服务事件（✅ 使用事件版本）
+                _plcManager.ConnectionStateChanged += OnConnectionStateChanged;
+                _collectionService.CollectionStateChanged += OnCollectionStateChanged;
+
+                // 初始化连接状态
+                UpdateConnectionStatus();
+
+                // 初始化系统状态监控
+                InitializeSystemMonitoring();
+
+
+                System.Diagnostics.Debug.WriteLine("✅ MainViewModel 初始化完成");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"❌ MainViewModel 构造函数异常: {ex.Message}");
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region 属性
+
+        /// <summary>
+        /// 导航菜单项
+        /// </summary>
+        [ObservableProperty]
+        private ObservableCollection<NavigationItem> _navigationItems;
+
+        /// <summary>
+        /// 当前用户信息
+        /// </summary>
+        [ObservableProperty]
+        private string _currentUserInfo = "未登录";
+
+        /// <summary>
+        /// 当前页面路径（面包屑）
+        /// </summary>
+        [ObservableProperty]
+        private string _currentPagePath = "首页";
+
+        /// <summary>
+        /// Frame是否为空（显示欢迎提示）
+        /// </summary>
+        [ObservableProperty]
+        private bool _isFrameEmpty = true;
+
+        /// <summary>
+        /// 连接状态
+        /// </summary>
+        [ObservableProperty]
+        private bool _isConnected;
+
+        /// <summary>
+        /// 连接状态文本
+        /// </summary>
+        [ObservableProperty]
+        private string _connectionStatus = "未连接";
+
+        /// <summary>
+        /// 是否正在采集
+        /// </summary>
+        [ObservableProperty]
+        private bool _isCollecting;
+
+        /// <summary>
+        /// 系统状态
+        /// </summary>
+        [ObservableProperty]
+        private string _systemStatus = "待机";
+
+        /// <summary>
+        /// 数据点数量
+        /// </summary>
+        [ObservableProperty]
+        private int _dataPointCount = 0;
+
+        /// <summary>
+        /// CPU使用率
+        /// </summary>
+        [ObservableProperty]
+        private double _cpuUsage = 0;
+
+        /// <summary>
+        /// 内存使用量（MB）
+        /// </summary>
+        [ObservableProperty]
+        private double _memoryUsage = 0;
+
+        /// <summary>
+        /// 是否为管理员
+        /// </summary>
+        public bool IsAdministrator =>
+            _authService.IsAuthenticated &&
+            _authService.CurrentUser?.Role == UserRole.Administrator;
+
+        #endregion
+
+        #region 导航相关
+
+        /// <summary>
+        /// 初始化导航服务
+        /// </summary>
+        public void InitializeNavigation(Frame mainFrame)
+        {
+            _navigationService.Initialize(mainFrame);
+            System.Diagnostics.Debug.WriteLine("✅ 导航服务已初始化");
+        }
+
+        /// <summary>
+        /// 导航命令
+        /// </summary>
+        [RelayCommand]
+        private void Navigate(NavigationItem item)
+        {
+            System.Diagnostics.Debug.WriteLine("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            System.Diagnostics.Debug.WriteLine($"🔔 Navigate方法被调用");
+            System.Diagnostics.Debug.WriteLine($"📌 item: {item?.DisplayName ?? "null"}");
+            System.Diagnostics.Debug.WriteLine($"📌 PageName: {item?.PageName ?? "null"}");
+
+            if (item == null) return;
+
+            try
+            {
+                if (item.IsGroup)
                 {
-                    string connStr = IsOpcMode ? OpcServerUrl :
-                        $"{EipIp}|{EipPath}|{(EipPlcTypeIndex == 0 ? "ControlLogix" : "Micro800")}|{(EipProtocolIndex == 0 ? "ab_eip" : "modbus_tcp")}";
-                    _plcManager.Connect(connStr);
-                    IsConnected = true;
-                    ConnectionStatus = "已连接";
+                    System.Diagnostics.Debug.WriteLine($"📂 切换展开状态");
+                    item.IsExpanded = !item.IsExpanded;
+                    return;
                 }
-                else
+
+                if (!string.IsNullOrEmpty(item.PageName))
                 {
-                    _plcManager.Disconnect();
-                    IsConnected = false;
-                    ConnectionStatus = "已断开";
-                    Subscriptions.Clear();
+                    System.Diagnostics.Debug.WriteLine($"🚀 开始导航到: {item.PageName}");
+
+                    ClearAllSelections(NavigationItems);
+                    item.IsSelected = true;
+
+                    // ⭐ 关键：执行导航
+                    _navigationService.NavigateTo(item.PageName);
+
+                    IsFrameEmpty = false;
+                    System.Diagnostics.Debug.WriteLine($"✅ 导航完成");
                 }
             }
             catch (Exception ex)
             {
-                AddLog($"连接错误: {ex.Message}");
-                _dialogService.ShowMessage($"连接失败: {ex.Message}", "错误");
+                System.Diagnostics.Debug.WriteLine($"❌ 导航异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"❌ 堆栈: {ex.StackTrace}");
+                _dialogService.ShowMessage($"导航失败: {ex.Message}", "错误");
             }
+
+            System.Diagnostics.Debug.WriteLine("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
         }
 
-        private void ExecuteRead(object obj)
+        /// <summary>
+        /// 导航完成事件处理
+        /// </summary>
+        private void OnNavigated(object sender, string pageName)
         {
-            try
+            // 更新面包屑
+            var selectedItem = FindSelectedItem(NavigationItems);
+            if (selectedItem != null)
             {
-                var type = GetDataType(DataTypeIndex);
-                var val = _plcManager.Read(TagPath, type);
-                AddLog($"读取成功: {TagPath} = {val}");
+                var path = GetNavigationPath(selectedItem);
+                CurrentPagePath = path;
             }
-            catch (Exception ex) { AddLog($"读取失败: {ex.Message}"); }
+
+            System.Diagnostics.Debug.WriteLine($"✅ 导航完成: {pageName}");
         }
 
-        private void ExecuteWrite(object obj)
+        /// <summary>
+        /// 清除所有选中状态
+        /// </summary>
+        private void ClearAllSelections(ObservableCollection<NavigationItem> items)
         {
-            try
-            {
-                var type = GetDataType(DataTypeIndex);
-                var val = Convert.ChangeType(WriteValue, type);
-                _plcManager.Write(TagPath, val);
-                AddLog($"写入命令已发送: {TagPath} = {val}");
-            }
-            catch (Exception ex) { AddLog($"写入失败: {ex.Message}"); }
-        }
+            if (items == null) return;
 
-        private void ExecuteSubscribe(object obj)
-        {
-            if (int.TryParse(UpdateRate, out int rate))
+            foreach (var item in items)
             {
-                var type = GetDataType(DataTypeIndex);
-                _plcManager.Subscribe(TagPath, type, rate, (args) =>
+                item.IsSelected = false;
+                if (item.Children != null && item.Children.Count > 0)
                 {
-                    AddLog($"[推送] {args.TagName}: {args.Value} ({args.Quality})");
-                });
-                Subscriptions.Add($"{TagPath} ({type.Name}, {rate}ms)");
+                    ClearAllSelections(item.Children);
+                }
             }
         }
 
-        private void ExecuteUnsubscribe(object obj)
+        /// <summary>
+        /// 查找选中的项
+        /// </summary>
+        private NavigationItem FindSelectedItem(ObservableCollection<NavigationItem> items)
         {
-            _plcManager.Unsubscribe(TagPath);
-            for (int i = Subscriptions.Count - 1; i >= 0; i--)
+            if (items == null) return null;
+
+            foreach (var item in items)
             {
-                if (Subscriptions[i].Contains(TagPath)) Subscriptions.RemoveAt(i);
+                if (item.IsSelected) return item;
+
+                if (item.Children != null && item.Children.Count > 0)
+                {
+                    var found = FindSelectedItem(item.Children);
+                    if (found != null) return found;
+                }
             }
-            AddLog($"已取消订阅: {TagPath}");
+
+            return null;
         }
 
-        private void ExecuteStartCollection(object obj)
+        /// <summary>
+        /// 获取导航路径（面包屑）
+        /// </summary>
+        private string GetNavigationPath(NavigationItem item)
         {
-            var tags = new System.Collections.Generic.List<TagConfiguration>();
-            foreach (var device in _dbManager.GetAllDevices())
+            if (item == null) return "首页";
+
+            var path = item.DisplayName;
+            var parent = item.Parent;
+
+            while (parent != null)
             {
-                tags.AddRange(_dbManager.GetTagsByDevice(device.DeviceId));
+                path = $"{parent.DisplayName} > {path}";
+                parent = parent.Parent;
             }
 
-            if (tags.Count > 0)
+            return path;
+        }
+
+        #endregion
+
+        #region 用户相关命令
+
+        /// <summary>
+        /// 修改密码命令
+        /// </summary>
+        [RelayCommand]
+        private void ChangePassword()
+        {
+            _dialogService.ShowMessage("修改密码功能开发中...", "提示");
+        }
+
+        /// <summary>
+        /// 我的设置命令
+        /// </summary>
+        [RelayCommand]
+        private void MySettings()
+        {
+            _dialogService.ShowMessage("个人设置功能开发中...", "提示");
+        }
+
+        /// <summary>
+        /// 退出登录命令
+        /// </summary>
+        [RelayCommand]
+        private void Logout()
+        {
+            var result = MessageBox.Show(
+                "确定要退出登录吗？",
+                "确认",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
             {
-                _collectionService.Start(tags);
-                AddLog($"开始采集 {tags.Count} 个标签");
+                _authService.Logout();
+                Application.Current.Shutdown();
+            }
+        }
+
+        #endregion
+
+        #region 事件处理
+
+        /// <summary>
+        /// 认证状态变化处理
+        /// </summary>
+        private void OnAuthenticationChanged(object sender, EventArgs e)
+        {
+            UpdateCurrentUserInfo();
+        }
+
+        /// <summary>
+        /// 更新当前用户信息
+        /// </summary>
+        private void UpdateCurrentUserInfo()
+        {
+            if (_authService.IsAuthenticated && _authService.CurrentUser != null)
+            {
+                var user = _authService.CurrentUser;
+                CurrentUserInfo = $"{user.Username} ({user.Role})";
             }
             else
             {
-                _dialogService.ShowMessage("数据库中没有可监控的标签，请先配置。", "提示");
+                CurrentUserInfo = "未登录";
             }
         }
 
-        private void ExecuteStopCollection(object obj)
-        {
-            _collectionService.Stop();
-            AddLog("数据采集已停止");
-        }
-
-        private void OnLogMessage(object sender, string msg) => AddLog(msg);
-        private void OnAlarmTriggered(object sender, AlarmRecord alarm) => AddLog($"🚨 [{alarm.AlarmLevel}] {alarm.Message}");
-
-        private void AddLog(string msg)
+        /// <summary>
+        /// 连接状态变化处理（✅ 事件版本）
+        /// </summary>
+        private void OnConnectionStateChanged(object sender, bool isConnected)
         {
             Application.Current.Dispatcher.Invoke(() =>
             {
-                Logs.Add($"[{DateTime.Now:HH:mm:ss}] {msg}");
-                if (Logs.Count > 500) Logs.RemoveAt(0);
+                IsConnected = isConnected;
+                ConnectionStatus = isConnected ? "已连接" : "未连接";
+                System.Diagnostics.Debug.WriteLine($"🔌 连接状态变化: {ConnectionStatus}");
             });
         }
 
-        private Type GetDataType(int index) => index switch
+        /// <summary>
+        /// 采集状态变化处理（✅ 事件版本）
+        /// </summary>
+        private void OnCollectionStateChanged(object sender, bool isCollecting)
         {
-            0 => typeof(int),
-            1 => typeof(float),
-            2 => typeof(bool),
-            3 => typeof(short),
-            4 => typeof(double),
-            _ => typeof(int)
-        };
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                IsCollecting = isCollecting;
+                SystemStatus = isCollecting ? "采集中" : "待机";
+                System.Diagnostics.Debug.WriteLine($"📊 采集状态变化: {SystemStatus}");
+            });
+        }
 
+        /// <summary>
+        /// 更新连接状态（用于初始化）
+        /// </summary>
+        private void UpdateConnectionStatus()
+        {
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                IsConnected = _plcManager.IsConnected;
+                ConnectionStatus = IsConnected ? "已连接" : "未连接";
 
+                IsCollecting = _collectionService.IsRunning;
+                SystemStatus = IsCollecting ? "采集中" : "待机";
+            });
+        }
+
+        #endregion
+
+        #region 系统监控
+
+        /// <summary>
+        /// 初始化系统监控
+        /// </summary>
+        private void InitializeSystemMonitoring()
+        {
+            try
+            {
+                // 初始化CPU性能计数器
+                _cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total");
+
+                // 先调用一次获取初始值
+                _cpuCounter.NextValue();
+
+                // 创建定时器（每1秒更新一次）
+                _statusTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromSeconds(1)
+                };
+                _statusTimer.Tick += StatusTimer_Tick;
+                _statusTimer.Start();
+
+                System.Diagnostics.Debug.WriteLine("✅ 系统监控已启动");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"⚠️ 系统监控初始化失败: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 状态定时器Tick事件
+        /// </summary>
+        private void StatusTimer_Tick(object sender, EventArgs e)
+        {
+            try
+            {
+                // 更新CPU使用率
+                if (_cpuCounter != null)
+                {
+                    CpuUsage = _cpuCounter.NextValue();
+                }
+
+                // 更新内存使用量
+                var process = Process.GetCurrentProcess();
+                MemoryUsage = process.WorkingSet64 / (1024.0 * 1024.0);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"⚠️ 状态更新失败: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region 清理资源
+
+        /// <summary>
+        /// 清理资源
+        /// </summary>
+        public void Cleanup()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine("🧹 MainViewModel 开始清理资源");
+
+                // 停止定时器
+                if (_statusTimer != null)
+                {
+                    _statusTimer.Stop();
+                    _statusTimer.Tick -= StatusTimer_Tick;
+                    _statusTimer = null;
+                }
+
+                // 释放性能计数器
+                _cpuCounter?.Dispose();
+
+                // 取消事件订阅
+                if (_navigationService != null)
+                {
+                    _navigationService.Navigated -= OnNavigated;
+                }
+
+                if (_authService != null)
+                {
+                    _authService.AuthenticationChanged -= OnAuthenticationChanged;
+                }
+
+                if (_plcManager != null)
+                {
+                    _plcManager.ConnectionStateChanged -= OnConnectionStateChanged;
+                }
+
+                if (_collectionService != null)
+                {
+                    _collectionService.CollectionStateChanged -= OnCollectionStateChanged;
+                }
+
+                System.Diagnostics.Debug.WriteLine("✅ MainViewModel 资源清理完成");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"⚠️ MainViewModel 清理资源时出错: {ex.Message}");
+            }
+        }
+
+        #endregion
     }
 }

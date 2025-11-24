@@ -1,5 +1,7 @@
 ﻿using System;
 using OpcPlcConnector.Services.Communicators;
+using System.Collections.Generic;
+
 
 namespace OpcPlcConnector.Services
 {
@@ -13,7 +15,10 @@ namespace OpcPlcConnector.Services
         public bool CanBrowse => _currentCommunicator?.CanBrowse ?? false;
 
         public event EventHandler<string> LogMessage;
-
+        /// <summary>
+        /// 连接状态变化事件
+        /// </summary>
+        public event EventHandler<bool> ConnectionStateChanged;
         public PlcCommunicationManager()
         {
             // 默认初始化
@@ -34,9 +39,20 @@ namespace OpcPlcConnector.Services
             _currentMode = mode;
 
             // 工厂模式创建实例
-            _currentCommunicator = mode == CommunicationMode.OPC_DA
-                ? (IPlcCommunicator)new OpcDaCommunicator()
-                : (IPlcCommunicator)new LibPlcTagCommunicator();
+            switch (mode)
+            {
+                case CommunicationMode.OPC_DA:
+                    _currentCommunicator = new OpcDaCommunicator();
+                    break;
+                case CommunicationMode.OPC_UA:              // ← 新增
+                    _currentCommunicator = new OpcUaCommunicator();  // ← 新增
+                    break;                                   // ← 新增
+                case CommunicationMode.LibPlcTag:
+                    _currentCommunicator = new LibPlcTagCommunicator();
+                    break;
+                default:
+                    throw new NotSupportedException($"不支持的通讯模式: {mode}");
+            }
 
             Log($"已切换模式为: {mode}");
         }
@@ -46,6 +62,9 @@ namespace OpcPlcConnector.Services
             if (_currentCommunicator == null) throw new InvalidOperationException("未初始化通讯器");
             _currentCommunicator.Connect(connectionString);
             Log($"连接成功: {connectionString}");
+
+            // 触发连接状态变化事件
+            ConnectionStateChanged?.Invoke(this, true);
         }
 
         public void Disconnect()
@@ -54,6 +73,9 @@ namespace OpcPlcConnector.Services
             {
                 _currentCommunicator?.Disconnect();
                 Log("连接已断开");
+
+                // 触发连接状态变化事件
+                ConnectionStateChanged?.Invoke(this, false);
             }
         }
 
@@ -69,7 +91,11 @@ namespace OpcPlcConnector.Services
             _currentCommunicator.Write(tagPath, value);
             Log($"写入成功: {tagPath} = {value}");
         }
-
+        public Dictionary<string, object> ReadMultiple(Dictionary<string, Type> tags)
+        {
+            EnsureConnected();
+            return _currentCommunicator.ReadMultiple(tags);
+        }
         public void Subscribe(string tagPath, Type dataType, int updateRate, Action<TagValueEventArgs> callback)
         {
             EnsureConnected();

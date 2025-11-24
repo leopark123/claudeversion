@@ -1,0 +1,54 @@
+﻿<Page x:Class="OpcPlcConnector.Views.MqttConfigPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:local="clr-namespace:OpcPlcConnector.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="800" d:DesignWidth="1200"
+      Background="#F5F7FA">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 -->
+        <Border Grid.Row="0" 
+                Background="White" 
+                Padding="24,20" 
+                BorderBrush="#E0E3E7" 
+                BorderThickness="0,0,0,1">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.06"/>
+            </Border.Effect>
+
+            <StackPanel>
+                <TextBlock Text="🔗 MQTT 配置" 
+                           FontSize="24" 
+                           FontWeight="Bold" 
+                           Foreground="#202124"/>
+                <TextBlock Text="配置 MQTT Broker 连接和数据上报参数" 
+                           FontSize="14" 
+                           Foreground="#5F6368" 
+                           Margin="0,8,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 主内容 - 直接使用现有的 MqttConfigView -->
+        <Border Grid.Row="1" 
+                Background="White" 
+                CornerRadius="8" 
+                BorderBrush="#E0E3E7" 
+                BorderThickness="1"
+                Margin="24,16,24,24">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.06"/>
+            </Border.Effect>
+
+            <!-- 使用现有的 MqttConfigView -->
+            <local:MqttConfigView />
+        </Border>
+    </Grid>
+</Page>

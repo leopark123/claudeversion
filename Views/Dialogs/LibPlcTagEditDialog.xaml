@@ -1,0 +1,103 @@
+<Window x:Class="OpcPlcConnector.Views.Dialogs.LibPlcTagEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LibPlcTag 标签配置" Height="620" Width="500"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <GroupBox Header="基本信息" Margin="0,0,0,10">
+                    <StackPanel Margin="10">
+                        <Label Content="标签名称（显示名）:"/>
+                        <TextBox x:Name="txtTagName" Margin="0,0,0,8"/>
+                        <Label Content="描述:"/>
+                        <TextBox x:Name="txtDescription" Margin="0,0,0,5"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="标签路径配置" Margin="0,0,0,10">
+                    <StackPanel Margin="10">
+                        <Label Content="作用域 (Scope):"/>
+                        <ComboBox x:Name="cmbScope" Margin="0,0,0,8" SelectionChanged="CmbScope_SelectionChanged">
+                            <ComboBoxItem Content="Controller (全局变量)" Tag="Controller" IsSelected="True"/>
+                            <ComboBoxItem Content="Program (程序变量)" Tag="Program"/>
+                        </ComboBox>
+
+                        <Label x:Name="lblProgramName" Content="Program 名称:" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtProgramName" Margin="0,0,0,8" Visibility="Collapsed" Text="MainProgram"/>
+
+                        <Label Content="标签路径:"/>
+                        <TextBox x:Name="txtTagPath" Margin="0,0,0,5"/>
+                        <TextBlock x:Name="txtFullPathPreview" FontSize="11" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                        <Label Content="数据类型:"/>
+                        <ComboBox x:Name="cmbDataType" Margin="0,0,0,5">
+                            <ComboBoxItem Content="BOOL - 布尔值" Tag="BOOL"/>
+                            <ComboBoxItem Content="SINT - 8位整数" Tag="SINT"/>
+                            <ComboBoxItem Content="INT - 16位整数" Tag="INT"/>
+                            <ComboBoxItem Content="DINT - 32位整数" Tag="DINT" IsSelected="True"/>
+                            <ComboBoxItem Content="LINT - 64位整数" Tag="LINT"/>
+                            <ComboBoxItem Content="REAL - 32位浮点" Tag="REAL"/>
+                            <ComboBoxItem Content="LREAL - 64位浮点" Tag="LREAL"/>
+                        </ComboBox>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="监控配置" Margin="0,0,0,10">
+                    <StackPanel Margin="10">
+                        <CheckBox x:Name="chkMonitor" Content="启用监控" IsChecked="True" Margin="0,0,0,8" Foreground="White"/>
+                        <Label Content="采样间隔 (ms):"/>
+                        <TextBox x:Name="txtSamplingInterval" Text="1000" Margin="0,0,0,8"/>
+                        <Label Content="单位:"/>
+                        <TextBox x:Name="txtUnit" Margin="0,0,0,5"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="范围设置" Margin="0,0,0,10">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="最小值" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="最大值" HorizontalAlignment="Center" FontWeight="Bold"/>
+
+                        <Label Grid.Row="1" Grid.Column="0" Content="正常:"/>
+                        <TextBox x:Name="txtNormalMin" Grid.Row="1" Grid.Column="1" Text="0"/>
+                        <TextBox x:Name="txtNormalMax" Grid.Row="1" Grid.Column="3" Text="100"/>
+
+                        <Label Grid.Row="2" Grid.Column="0" Content="警告:" Margin="0,5,0,0"/>
+                        <TextBox x:Name="txtWarningMin" Grid.Row="2" Grid.Column="1" Margin="0,5,0,0"/>
+                        <TextBox x:Name="txtWarningMax" Grid.Row="2" Grid.Column="3" Margin="0,5,0,0"/>
+
+                        <Label Grid.Row="3" Grid.Column="0" Content="临界:" Margin="0,5,0,0"/>
+                        <TextBox x:Name="txtCriticalMin" Grid.Row="3" Grid.Column="1" Margin="0,5,0,0"/>
+                        <TextBox x:Name="txtCriticalMax" Grid.Row="3" Grid.Column="3" Margin="0,5,0,0"/>
+                    </Grid>
+                </GroupBox>
+
+                <Button x:Name="btnTestRead" Content="测试读取" Height="32" Click="BtnTestRead_Click" 
+                        Style="{StaticResource TechBtn}"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+            <Button Content="确定" Width="80" Height="30" Margin="0,0,10,0" Click="BtnOk_Click" IsDefault="True" Style="{StaticResource TechBtn}"/>
+            <Button Content="取消" Width="80" Height="30" Click="BtnCancel_Click" IsCancel="True" Style="{StaticResource DangerTechBtn}"/>
+        </StackPanel>
+    </Grid>
+</Window>

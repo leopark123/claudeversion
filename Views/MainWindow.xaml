@@ -1,129 +1,347 @@
 ﻿<Window x:Class="OpcPlcConnector.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PLC 通讯工具 (MVVM)" Height="800" Width="1100"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundLightBrush}">
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:converters="clr-namespace:OpcPlcConnector.Converters"
+        xmlns:models="clr-namespace:OpcPlcConnector.Models"
+        mc:Ignorable="d"
+        Title="PLC Data Hub - 工业物联网数据平台" 
+        Height="900" Width="1600"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="#F5F7FA">
 
-    <Grid Margin="10">
+    <Window.Resources>
+        <!-- 转换器资源 -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <converters:LevelToIndentConverter x:Key="LevelToIndent"/>
+        <converters:BoolToFontWeightConverter x:Key="BoolToFontWeight"/>
+        <converters:BoolToSelectionColorConverter x:Key="BoolToSelectionColor"/>
+        <converters:BoolToExpandIconConverter x:Key="BoolToExpandIcon"/>
+        <converters:InverseBooleanConverter x:Key="InverseBool"/>
+
+        <!-- TreeViewItem 容器样式 -->
+        <Style x:Key="NavTreeViewItemStyle" TargetType="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="70"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="150"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="32"/>
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="350"/>
-        </Grid.ColumnDefinitions>
 
-        <Menu Grid.Row="0" Grid.ColumnSpan="2" Background="Transparent" Margin="0,0,0,10">
-            <MenuItem Header="系统配置">
-                <MenuItem Header="设备与标签管理..." Command="{Binding OpenConfigCommand}"/>
-            </MenuItem>
-            <MenuItem Header="数据分析">
-                <MenuItem Header="健康分析与预测..." Command="{Binding OpenAnalysisCommand}"/>
-            </MenuItem>
-        </Menu>
+        <!-- ========== 顶部导航栏 ========== -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E0E3E7" BorderThickness="0,0,0,1">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="10" ShadowDepth="2" Opacity="0.08"/>
+            </Border.Effect>
+            <Grid Margin="24,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-        <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="通讯模式">
-            <StackPanel Orientation="Horizontal" Margin="5">
-                <RadioButton Content="OPC DA (Classic)" IsChecked="{Binding IsOpcMode}" Margin="0,0,20,0"/>
-                <RadioButton Content="EtherNet/IP (Direct)" IsChecked="{Binding IsOpcMode, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}"/>
-            </StackPanel>
-        </GroupBox>
-
-        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,10,0">
-            <GroupBox Header="OPC 连接参数" Visibility="{Binding IsConfigVisible_Opc, Converter={StaticResource BoolToVis}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Label Content="Server URL:"/>
-                    <TextBox Grid.Column="1" Text="{Binding OpcServerUrl}" Margin="5"/>
-                    <Button Grid.Column="2" Content="{Binding ConnectBtnText}" Command="{Binding ConnectCommand}" Style="{StaticResource PrimaryBtn}" Width="80"/>
-                </Grid>
-            </GroupBox>
-
-            <GroupBox Header="EtherNet/IP 参数" Visibility="{Binding IsConfigVisible_Eip, Converter={StaticResource BoolToVis}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Label Content="IP:" Grid.Row="0" Grid.Column="0"/>
-                    <TextBox Text="{Binding EipIp}" Grid.Row="0" Grid.Column="1" Margin="2"/>
-                    <Label Content="Path:" Grid.Row="0" Grid.Column="2"/>
-                    <TextBox Text="{Binding EipPath}" Grid.Row="0" Grid.Column="3" Margin="2"/>
-                    <Label Content="Type:" Grid.Row="1" Grid.Column="0"/>
-                    <ComboBox SelectedIndex="{Binding EipPlcTypeIndex}" Grid.Row="1" Grid.Column="1" Margin="2">
-                        <ComboBoxItem Content="ControlLogix"/>
-                        <ComboBoxItem Content="Micro800"/>
-                    </ComboBox>
-                    <Button Content="{Binding ConnectBtnText}" Command="{Binding ConnectCommand}" Grid.RowSpan="2" Grid.Column="4" Style="{StaticResource PrimaryBtn}" Width="80" Margin="5"/>
-                </Grid>
-            </GroupBox>
-
-            <StackPanel Orientation="Horizontal" Margin="0,10">
-                <Button Content="▶ 启动采集" Command="{Binding StartCollectionCommand}" Style="{StaticResource SuccessBtn}" Width="120"/>
-                <Button Content="⏹ 停止采集" Command="{Binding StopCollectionCommand}" Style="{StaticResource DangerBtn}" Width="120"/>
-            </StackPanel>
-        </StackPanel>
-
-        <GroupBox Grid.Row="2" Grid.Column="1" Header="实时读写">
-            <StackPanel Margin="5">
-                <Label Content="标签路径:"/>
-                <TextBox Text="{Binding TagPath}" Margin="0,0,0,5"/>
-                <Label Content="类型:"/>
-                <ComboBox SelectedIndex="{Binding DataTypeIndex}" Margin="0,0,0,10">
-                    <ComboBoxItem Content="Int32"/>
-                    <ComboBoxItem Content="Float"/>
-                    <ComboBoxItem Content="Bool"/>
-                </ComboBox>
-                <Grid Margin="0,5">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button Content="读取" Command="{Binding ReadCommand}" Style="{StaticResource BaseButtonStyle}"/>
-                    <Button Content="写入" Command="{Binding WriteCommand}" Grid.Column="1" Style="{StaticResource BaseButtonStyle}"/>
-                </Grid>
-                <TextBox Text="{Binding WriteValue}" Margin="0,5" ToolTip="写入值"/>
-                <StackPanel Orientation="Horizontal" Margin="0,5">
-                    <TextBox Text="{Binding UpdateRate}" Width="60"/>
-                    <Label Content="ms"/>
-                    <Button Content="订阅" Command="{Binding SubscribeCommand}" Style="{StaticResource SuccessBtn}" Width="70"/>
-                    <Button Content="退订" Command="{Binding UnsubscribeCommand}" Style="{StaticResource DangerBtn}" Width="70"/>
+                <!-- Logo 和标题 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="42" Height="42" Background="#1A73E8" CornerRadius="10">
+                        <TextBlock Text="⚡" Foreground="White" FontSize="24"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="PLC Data Hub" FontSize="20" FontWeight="Bold" 
+                                   Foreground="#202124"/>
+                        <TextBlock Text="工业物联网数据平台" FontSize="12" 
+                                   Foreground="#5F6368"/>
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </GroupBox>
 
-        <Grid Grid.Row="3" Grid.ColumnSpan="2" Margin="0,10">
-            <GroupBox Header="活动订阅列表">
-                <ListBox ItemsSource="{Binding Subscriptions}" BorderThickness="0"/>
-            </GroupBox>
+                <!-- 中间面包屑导航 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" 
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="🏠" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding CurrentPagePath}" 
+                               FontSize="14" 
+                               Foreground="#5F6368"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- 右侧用户信息和连接状态 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 连接状态 -->
+                    <Border Background="#F1F3F4" CornerRadius="20" Padding="16,10" Margin="0,0,16,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="12" Height="12" Margin="0,0,10,0">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="{Binding IsConnected, Converter={x:Static converters:BoolToColorConverter.GreenOrGray}}"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ConnectionStatus}" FontSize="14" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 用户菜单 -->
+                    <Border Background="White" 
+                            BorderBrush="#E0E3E7" 
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="0"
+                            Cursor="Hand">
+                        <Button x:Name="UserMenuButton" 
+                                Background="Transparent" 
+                                BorderThickness="0"
+                                Padding="12,8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="👤" FontSize="16" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding CurrentUserInfo}" FontSize="14" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                <TextBlock Text="▼" FontSize="10" Foreground="#5F6368"/>
+                            </StackPanel>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="修改密码" Command="{Binding ChangePasswordCommand}"/>
+                                    <MenuItem Header="我的设置" Command="{Binding MySettingsCommand}"/>
+                                    <Separator/>
+                                    <MenuItem Header="退出登录" Command="{Binding LogoutCommand}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ========== 主内容区域 ========== -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧导航菜单 -->
+            <Border Grid.Column="0" Background="White" BorderBrush="#E0E3E7" BorderThickness="0,0,1,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" 
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="8">
+                    <TreeView ItemsSource="{Binding NavigationItems}"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Padding="0"
+                              ItemContainerStyle="{StaticResource NavTreeViewItemStyle}">
+
+                        <!-- 定义数据模板 -->
+                        <TreeView.Resources>
+                            <!-- NavigationItem 数据模板 -->
+                            <HierarchicalDataTemplate DataType="{x:Type models:NavigationItem}" 
+                                                      ItemsSource="{Binding Children}">
+                                <Grid>
+                                    <!-- 彩色左侧条（仅一级菜单） -->
+                                    <Border x:Name="ColorBar"
+                                            Width="4"
+                                            HorizontalAlignment="Left"
+                                            CornerRadius="2"
+                                            Margin="0,0,0,0"
+                                            Background="#1A73E8"
+                                            Visibility="Collapsed"/>
+
+                                    <!-- 菜单项内容 -->
+                                    <Border x:Name="ItemBorder"
+                                            Background="Transparent"
+                                            Padding="12,10"
+                                            Margin="2,1"
+                                            CornerRadius="8"
+                                            Cursor="Hand">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" 
+                                                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- 展开/折叠图标 -->
+                                            <TextBlock Grid.Column="0" 
+                                                       x:Name="ExpandIcon"
+                                                       Text="{Binding IsExpanded, Converter={StaticResource BoolToExpandIcon}}"
+                                                       FontSize="11"
+                                                       Width="18"
+                                                       Margin="0,0,6,0"
+                                                       VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="#5F6368"
+                                                       FontWeight="Bold"
+                                                       Visibility="Collapsed"/>
+
+                                            <!-- 菜单图标 -->
+                                            <TextBlock Grid.Column="1" 
+                                                       x:Name="MenuIcon"
+                                                       Text="{Binding Icon}" 
+                                                       FontSize="18" 
+                                                       Margin="0,0,12,0"
+                                                       VerticalAlignment="Center"/>
+
+                                            <!-- 菜单文字 -->
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding DisplayName}" 
+                                                       x:Name="ItemText"
+                                                       FontSize="14"
+                                                       FontWeight="Normal"
+                                                       Foreground="#202124"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <!-- 数据模板触发器 -->
+                                <HierarchicalDataTemplate.Triggers>
+                                    <!-- 🎨 一级菜单样式 (Level = 0) -->
+                                    <DataTrigger Binding="{Binding Level}" Value="0">
+                                        <!-- 显示彩色条 -->
+                                        <Setter TargetName="ColorBar" Property="Visibility" Value="Visible"/>
+                                        <!-- 加大图标 -->
+                                        <Setter TargetName="MenuIcon" Property="FontSize" Value="24"/>
+                                        <!-- 加大文字并加粗 -->
+                                        <Setter TargetName="ItemText" Property="FontSize" Value="16"/>
+                                        <Setter TargetName="ItemText" Property="FontWeight" Value="Bold"/>
+                                        <!-- 增加上下边距 -->
+                                        <Setter TargetName="ItemBorder" Property="Margin" Value="2,4,2,4"/>
+                                        <Setter TargetName="ItemBorder" Property="Padding" Value="12,14"/>
+                                        <!-- 浅色背景 -->
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="#F8F9FA"/>
+                                    </DataTrigger>
+
+                                    <!-- 🎨 根据ID设置不同颜色 -->
+                                    <!-- 数字底座 - 蓝色 -->
+                                    <DataTrigger Binding="{Binding Id}" Value="digital-foundation">
+                                        <Setter TargetName="ColorBar" Property="Background" Value="#1A73E8"/>
+                                    </DataTrigger>
+                                    <!-- 智能模块 - 紫色 -->
+                                    <DataTrigger Binding="{Binding Id}" Value="intelligent-modules">
+                                        <Setter TargetName="ColorBar" Property="Background" Value="#9C27B0"/>
+                                    </DataTrigger>
+                                    <!-- 系统设置 - 橙色 -->
+                                    <DataTrigger Binding="{Binding Id}" Value="system-settings">
+                                        <Setter TargetName="ColorBar" Property="Background" Value="#FF9800"/>
+                                    </DataTrigger>
+
+                                    <!-- 🎨 二级菜单样式 (Level = 1) -->
+                                    <DataTrigger Binding="{Binding Level}" Value="1">
+                                        <Setter TargetName="MenuIcon" Property="FontSize" Value="18"/>
+                                        <Setter TargetName="ItemText" Property="FontSize" Value="14"/>
+                                        <Setter TargetName="ItemText" Property="FontWeight" Value="SemiBold"/>
+                                        <Setter TargetName="ItemBorder" Property="Padding" Value="12,10"/>
+                                    </DataTrigger>
+
+                                    <!-- 🎨 三级菜单样式 (Level = 2) -->
+                                    <DataTrigger Binding="{Binding Level}" Value="2">
+                                        <Setter TargetName="MenuIcon" Property="FontSize" Value="16"/>
+                                        <Setter TargetName="ItemText" Property="FontSize" Value="14"/>
+                                        <Setter TargetName="ItemBorder" Property="Padding" Value="10,8"/>
+                                    </DataTrigger>
+
+                                    <!-- 鼠标悬停效果 -->
+                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}, Path=IsMouseOver}" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="#E8F0FE"/>
+                                    </DataTrigger>
+
+                                    <!-- 选中状态 -->
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="#D2E3FC"/>
+                                        <Setter TargetName="ItemText" Property="Foreground" Value="#1A73E8"/>
+                                        <Setter TargetName="ColorBar" Property="Width" Value="5"/>
+                                    </DataTrigger>
+
+                                    <!-- 有子项时显示展开图标 -->
+                                    <DataTrigger Binding="{Binding IsLeaf}" Value="False">
+                                        <Setter TargetName="ExpandIcon" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </HierarchicalDataTemplate.Triggers>
+                            </HierarchicalDataTemplate>
+                        </TreeView.Resources>
+                    </TreeView>
+                </ScrollViewer>
+            </Border>
+
+            <!-- 右侧主内容Frame -->
+            <Grid Grid.Column="1" Background="#F5F7FA">
+                <Frame x:Name="MainFrame" 
+                       NavigationUIVisibility="Hidden"
+                       Background="Transparent"/>
+
+                <!-- 空白提示 -->
+                <StackPanel HorizontalAlignment="Center" 
+                            VerticalAlignment="Center"
+                            Visibility="{Binding IsFrameEmpty, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="📋" FontSize="64" HorizontalAlignment="Center" Opacity="0.3"/>
+                    <TextBlock Text="请从左侧菜单选择功能" 
+                               FontSize="18" 
+                               Foreground="#5F6368" 
+                               HorizontalAlignment="Center"
+                               Margin="0,16,0,0"/>
+                </StackPanel>
+            </Grid>
         </Grid>
 
-        <GroupBox Grid.Row="4" Grid.ColumnSpan="2" Header="运行日志">
-            <Grid>
-                <ListBox ItemsSource="{Binding Logs}" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                <Button Content="清空" Command="{Binding ClearLogCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Style="{StaticResource BaseButtonStyle}" Width="60"/>
-            </Grid>
-        </GroupBox>
+        <!-- ========== 底部状态栏 ========== -->
+        <Border Grid.Row="2" Background="#F8F9FA" BorderBrush="#E0E3E7" BorderThickness="0,1,0,0">
+            <Grid Margin="24,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-        <StatusBar Grid.Row="5" Grid.ColumnSpan="2">
-            <StatusBarItem Content="状态: "/>
-            <StatusBarItem Content="{Binding ConnectionStatus}" FontWeight="Bold"/>
-        </StatusBar>
+                <!-- 左侧系统状态 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="系统状态: " FontSize="12" Foreground="#5F6368" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding SystemStatus}" 
+                               FontSize="12" 
+                               FontWeight="SemiBold" 
+                               Foreground="#1A73E8" 
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text=" | " FontSize="12" Foreground="#5F6368" Margin="12,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="数据点: " FontSize="12" Foreground="#5F6368" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding DataPointCount}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- 中间空白 -->
+                <TextBlock Grid.Column="1"/>
+
+                <!-- 右侧性能指标 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <TextBlock Text="CPU: " FontSize="11" Foreground="#5F6368" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding CpuUsage, StringFormat={}{0:F1}%}" 
+                               FontSize="11" 
+                               FontWeight="SemiBold" 
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text=" | " FontSize="11" Foreground="#5F6368" Margin="12,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="内存: " FontSize="11" Foreground="#5F6368" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding MemoryUsage, StringFormat={}{0:F0}MB}" 
+                               FontSize="11" 
+                               FontWeight="SemiBold" 
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text=" | " FontSize="11" Foreground="#5F6368" Margin="12,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="PLC Data Hub v2.5" 
+                               FontSize="11" 
+                               Foreground="#9AA0A6" 
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

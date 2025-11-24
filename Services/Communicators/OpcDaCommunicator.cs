@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Opc.Da;
 using System.Threading.Tasks;
+using System.Linq; // 必须引用 Linq
 
 
 namespace OpcPlcConnector.Services.Communicators
@@ -51,6 +52,35 @@ namespace OpcPlcConnector.Services.Communicators
             if (!results[0].ResultID.Succeeded()) throw new Exception("写入失败");
         }
 
+        // 【新增】实现批量读取 - 真正的性能优化点
+        public Dictionary<string, object> ReadMultiple(Dictionary<string, Type> tags)
+        {
+            if (!_isConnected) throw new InvalidOperationException("未连接");
+            if (tags == null || tags.Count == 0) return new Dictionary<string, object>();
+
+            // 1. 构建 OPC Item 数组 (一次性打包)
+            Item[] items = tags.Select(t => new Item { ItemName = t.Key }).ToArray();
+
+            // 2. 发送单次网络请求 (Batch Read)
+            ItemValueResult[] results = _client.Read(items);
+
+            // 3. 解析结果
+            var resultDict = new Dictionary<string, object>();
+            foreach (var res in results)
+            {
+                // 如果读取成功，存入值；失败则存入 null 或处理异常
+                if (res.ResultID.Succeeded())
+                {
+                    resultDict[res.ItemName] = res.Value;
+                }
+                else
+                {
+                    // 也可以选择记录错误日志
+                    resultDict[res.ItemName] = null;
+                }
+            }
+            return resultDict;
+        }
         public void Subscribe(string tagPath, Type dataType, int updateRate, Action<TagValueEventArgs> callback)
         {
             if (_subscriptions.ContainsKey(tagPath)) return;

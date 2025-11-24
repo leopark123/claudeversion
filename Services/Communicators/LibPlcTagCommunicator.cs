@@ -322,6 +322,24 @@ namespace OpcPlcConnector.Services.Communicators
             tag.Write();
         }
 
+        // 【新增】满足接口定义，LibPlcTag 暂时使用循环实现
+        public Dictionary<string, object> ReadMultiple(Dictionary<string, Type> tags)
+        {
+            var results = new Dictionary<string, object>();
+            foreach (var tag in tags)
+            {
+                try
+                {
+                    // 复用现有的单个读取逻辑
+                    results[tag.Key] = Read(tag.Key, tag.Value);
+                }
+                catch
+                {
+                    results[tag.Key] = null;
+                }
+            }
+            return results;
+        }
         public void Subscribe(string tagPath, Type dataType, int rate, Action<TagValueEventArgs> cb)
         {
             EnsureConnected();

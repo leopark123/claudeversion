@@ -1,0 +1,234 @@
+﻿<UserControl x:Class="OpcPlcConnector.Views.MqttConfigView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:OpcPlcConnector.ViewModels"
+             xmlns:local="clr-namespace:OpcPlcConnector.Views"
+             d:DataContext="{d:DesignInstance Type=vm:MqttConfigViewModel}"
+             mc:Ignorable="d"
+             Background="{StaticResource WindowBackgroundBrush}">
+
+    <UserControl.Resources>
+        <!-- 布尔值转连接文本转换器 -->
+        <local:BoolToConnectTextConverter x:Key="BoolToConnectTextConverter"/>
+        <!-- 布尔值转颜色转换器 -->
+        <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
+    </UserControl.Resources>
+
+    <!-- ✅ 添加 ScrollViewer -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" 
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题区域 -->
+            <Border Grid.Row="0" Background="{StaticResource CardBackgroundBrush}" 
+                    CornerRadius="8" Padding="20,15" Margin="0,0,0,15">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.08"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="MQTT 北向数据上报配置" 
+                                   FontSize="18" FontWeight="Bold" 
+                                   Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Text="配置 MQTT Broker 连接参数和数据上报主题" 
+                                   FontSize="12" Margin="0,5,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+
+                    <!-- 连接状态指示 -->
+                    <Border Grid.Column="1" Background="{Binding StatusColor}" 
+                            CornerRadius="20" Padding="15,8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusText}" 
+                                   FontWeight="Bold" FontSize="13"
+                                   Foreground="White"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Broker 连接配置 -->
+            <GroupBox Grid.Row="1" Header="📡 Broker 连接配置" Margin="0,0,0,15">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="15"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Broker IP -->
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                        <Label Content="Broker IP *" FontWeight="Bold"/>
+                        <TextBox Text="{Binding BrokerIp, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <!-- Port -->
+                    <StackPanel Grid.Row="0" Grid.Column="2">
+                        <Label Content="端口 *" FontWeight="Bold"/>
+                        <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <!-- Client ID -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,15,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="🔄 生成新 ID" 
+                                    Style="{StaticResource TechBtn}" Padding="12,6" Margin="10,0,0,0"
+                                    Command="{Binding GenerateClientIdCommand}"/>
+                            <Label Content="客户端 ID *" FontWeight="Bold"/>
+                        </DockPanel>
+                        <TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <!-- 启用认证 -->
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" 
+                              Content="启用用户名/密码认证" Margin="0,15,0,10"
+                              IsChecked="{Binding EnableAuth}" FontWeight="Bold"
+                              Foreground="{StaticResource TextPrimaryBrush}"/>
+
+                    <!-- Username & Password -->
+                    <StackPanel Grid.Row="3" Grid.Column="0" 
+                                IsEnabled="{Binding EnableAuth}">
+                        <Label Content="用户名" FontWeight="Bold"/>
+                        <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Grid.Column="2" 
+                                IsEnabled="{Binding EnableAuth}">
+                        <Label Content="密码" FontWeight="Bold"/>
+                        <PasswordBox x:Name="PasswordBox" Margin="0,5,0,0">
+                            <PasswordBox.Style>
+                                <Style TargetType="PasswordBox">
+                                    <Setter Property="Background" Value="#FFFFFF"/>
+                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                    <Setter Property="BorderThickness" Value="1"/>
+                                    <Setter Property="Padding" Value="10,8"/>
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="PasswordBox">
+                                                <Border x:Name="border" Background="{TemplateBinding Background}" 
+                                                        BorderBrush="{TemplateBinding BorderBrush}" 
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="6">
+                                                    <ScrollViewer x:Name="PART_ContentHost"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsFocused" Value="True">
+                                                        <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                        <Setter TargetName="border" Property="BorderThickness" Value="2"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </PasswordBox.Style>
+                        </PasswordBox>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- 数据上报配置 -->
+            <GroupBox Grid.Row="2" Header="📤 数据上报配置" Margin="0,0,0,15">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="15"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Topic -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3">
+                        <Label Content="上报主题 *" FontWeight="Bold"/>
+                        <TextBox Text="{Binding Topic, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                        <TextBlock Text="示例: plc/data 或 factory/device01/sensors" 
+                                   FontSize="11" Margin="0,5,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+
+                    <!-- 自动重连 -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,15,0,0">
+                        <CheckBox Content="启用自动重连" 
+                                  IsChecked="{Binding AutoReconnect}" FontWeight="Bold"
+                                  Foreground="{StaticResource TextPrimaryBrush}"/>
+                    </StackPanel>
+
+                    <!-- 重连间隔 -->
+                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,15,0,0"
+                                IsEnabled="{Binding AutoReconnect}">
+                        <Label Content="重连间隔（秒）" FontWeight="Bold"/>
+                        <TextBox Text="{Binding ReconnectInterval, UpdateSourceTrigger=PropertyChanged}" 
+                                 Margin="0,5,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- 底部按钮区域 -->
+            <Border Grid.Row="3" Background="{StaticResource CardBackgroundBrush}" 
+                    CornerRadius="8" Padding="20" Margin="0,0,0,20">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.08"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="15"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 状态消息 -->
+                    <Border Grid.Row="0" Background="#F8FAFF" CornerRadius="6" Padding="12,10">
+                        <TextBlock Text="{Binding StatusMessage}" 
+                                   FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </Border>
+
+                    <!-- 操作按钮 -->
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="💾 保存配置" Style="{StaticResource TechBtn}" 
+                                Padding="18,8" Margin="0,0,10,0"
+                                Command="{Binding SaveSettingsCommand}"/>
+                        <Button Content="🧪 测试连接" Style="{StaticResource TechBtn}" 
+                                Padding="18,8" Margin="0,0,10,0"
+                                Command="{Binding TestConnectionCommand}"/>
+                        <Button Content="{Binding IsConnected, Converter={StaticResource BoolToConnectTextConverter}}" 
+                                Style="{StaticResource TechBtn}" 
+                                Padding="18,8"
+                                Command="{Binding ConnectCommand}">
+                            <Button.Background>
+                                <SolidColorBrush Color="{Binding IsConnected, Converter={StaticResource BoolToColorConverter}}"/>
+                            </Button.Background>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

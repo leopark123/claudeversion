@@ -1,0 +1,109 @@
+﻿<Window x:Class="OpcPlcConnector.Views.UserManagementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="用户管理"
+        Height="700" Width="1000"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="200"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部工具栏 -->
+        <Grid Grid.Row="0" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Content="➕ 添加用户" 
+                        Command="{Binding AddUserCommand}"
+                        Style="{StaticResource TechBtn}"
+                        Margin="0,0,10,0"/>
+                <Button Content="✏️ 编辑" 
+                        Command="{Binding EditUserCommand}"
+                        Style="{StaticResource TechBtn}"
+                        Margin="0,0,10,0"/>
+                <Button Content="🗑️ 删除" 
+                        Command="{Binding DeleteUserCommand}"
+                        Style="{StaticResource DangerTechBtn}"
+                        Margin="0,0,10,0"/>
+                <Button Content="🔑 重置密码" 
+                        Command="{Binding ResetPasswordCommand}"
+                        Style="{StaticResource TechBtn}"
+                        Margin="0,0,10,0"/>
+                <Button Content="⚡ 启用/禁用" 
+                        Command="{Binding ToggleUserActiveCommand}"
+                        Style="{StaticResource TechBtn}"/>
+            </StackPanel>
+
+            <TextBlock Grid.Column="1" 
+                       Text="{Binding CurrentUserInfo}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       FontSize="14" FontWeight="Bold"/>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <TextBox Width="200" Height="32"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         VerticalContentAlignment="Center"
+                         Margin="0,0,5,0"/>
+                <Button Content="🔍 搜索" 
+                        Command="{Binding SearchCommand}"
+                        Style="{StaticResource TechBtn}"
+                        Width="70" Margin="0,0,5,0"/>
+                <Button Content="🔄" 
+                        Command="{Binding RefreshCommand}"
+                        Style="{StaticResource TechBtn}"
+                        Width="40"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 用户列表 -->
+        <DataGrid Grid.Row="1"
+                  ItemsSource="{Binding Users}"
+                  SelectedItem="{Binding SelectedUser}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  SelectionMode="Single"
+                  IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding UserId}" Width="50"/>
+                <DataGridTextColumn Header="用户名" Binding="{Binding Username}" Width="120"/>
+                <DataGridTextColumn Header="真实姓名" Binding="{Binding FullName}" Width="120"/>
+                <DataGridTextColumn Header="邮箱" Binding="{Binding Email}" Width="180"/>
+                <DataGridTextColumn Header="角色" Binding="{Binding RoleDescription}" Width="100"/>
+                <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsActive}" Width="60"/>
+                <DataGridTextColumn Header="创建时间" Binding="{Binding CreatedAt, StringFormat=yyyy-MM-dd}" Width="120"/>
+                <DataGridTextColumn Header="最后登录" Binding="{Binding LastLoginAt, StringFormat=yyyy-MM-dd HH:mm}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- 状态栏 -->
+        <Border Grid.Row="2" Background="#F5F5F5" 
+                Padding="10" Margin="0,10,0,10"
+                BorderBrush="#DDDDDD" BorderThickness="1">
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="13"/>
+        </Border>
+
+        <!-- 操作日志 -->
+        <GroupBox Grid.Row="3" Header="操作日志">
+            <ListBox ItemsSource="{Binding Logs}"
+                     FontFamily="Consolas"
+                     FontSize="12">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </GroupBox>
+    </Grid>
+</Window>
