@@ -1162,4 +1162,124 @@ namespace OpcPlcConnector.Models
     }
 
     #endregion
+
+    /// <summary>
+    /// 实时数据项（用于采集控制台显示）
+    /// </summary>
+    public class RealTimeDataItem : INotifyPropertyChanged
+    {
+        private int _tagId;
+        private string _tagName;
+        private string _tagPath;
+        private string _value;
+        private string _quality;
+        private DateTime _timestamp;
+        private string _unit;
+        private bool _isAlarm;
+
+        /// <summary>
+        /// 标签ID
+        /// </summary>
+        public int TagId
+        {
+            get => _tagId;
+            set => SetProperty(ref _tagId, value);
+        }
+
+        /// <summary>
+        /// 标签名称
+        /// </summary>
+        public string TagName
+        {
+            get => _tagName;
+            set => SetProperty(ref _tagName, value);
+        }
+
+        /// <summary>
+        /// 标签路径
+        /// </summary>
+        public string TagPath
+        {
+            get => _tagPath;
+            set => SetProperty(ref _tagPath, value);
+        }
+
+        /// <summary>
+        /// 当前值（字符串格式）
+        /// </summary>
+        public string Value
+        {
+            get => _value;
+            set => SetProperty(ref _value, value);
+        }
+
+        /// <summary>
+        /// 数据质量
+        /// </summary>
+        public string Quality
+        {
+            get => _quality;
+            set => SetProperty(ref _quality, value);
+        }
+
+        /// <summary>
+        /// 时间戳
+        /// </summary>
+        public DateTime Timestamp
+        {
+            get => _timestamp;
+            set => SetProperty(ref _timestamp, value);
+        }
+
+        /// <summary>
+        /// 单位
+        /// </summary>
+        public string Unit
+        {
+            get => _unit;
+            set => SetProperty(ref _unit, value);
+        }
+
+        /// <summary>
+        /// 是否处于报警状态
+        /// </summary>
+        public bool IsAlarm
+        {
+            get => _isAlarm;
+            set => SetProperty(ref _isAlarm, value);
+        }
+
+        /// <summary>
+        /// 格式化的时间戳
+        /// </summary>
+        public string TimestampDisplay => Timestamp.ToString("HH:mm:ss");
+
+        /// <summary>
+        /// 带单位的值显示
+        /// </summary>
+        public string ValueWithUnit => string.IsNullOrEmpty(Unit) ? Value : $"{Value} {Unit}";
+
+        #region INotifyPropertyChanged
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+            field = value;
+            OnPropertyChanged(propertyName);
+            return true;
+        }
+
+        #endregion
+    }
+
+
 }
+   
+    

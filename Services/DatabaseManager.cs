@@ -613,7 +613,40 @@ namespace OpcPlcConnector.Services
             }
             return list;
         }
-
+        /// <summary>
+        /// 获取所有 OPC DA/UA 标签配置
+        /// </summary>
+        public List<TagConfiguration> GetAllTagConfigurations()
+        {
+            var list = new List<TagConfiguration>();
+            using (var cmd = new SqliteCommand("SELECT * FROM TagConfigurations ORDER BY DeviceId, TagName", _connection))
+            {
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        list.Add(new TagConfiguration
+                        {
+                            TagId = r.GetInt32(0),
+                            DeviceId = r.GetInt32(1),
+                            TagPath = r.GetString(2),
+                            TagName = r.GetString(3),
+                            DataType = r.GetString(4),
+                            Unit = r.GetString(5),
+                            NormalMin = r.GetDouble(6),
+                            NormalMax = r.GetDouble(7),
+                            WarningMin = r.GetDouble(8),
+                            WarningMax = r.GetDouble(9),
+                            CriticalMin = r.GetDouble(10),
+                            CriticalMax = r.GetDouble(11),
+                            IsMonitored = r.GetInt32(12) == 1,
+                            SamplingInterval = r.GetInt32(13)
+                        });
+                    }
+                }
+            }
+            return list;
+        }
         public void UpdateTagConfiguration(TagConfiguration tag)
         {
             string sql = @"UPDATE TagConfigurations SET TagPath=@Path, TagName=@Name, DataType=@Type, Unit=@Unit, 
@@ -726,7 +759,48 @@ namespace OpcPlcConnector.Services
             }
             return list;
         }
+        /// <summary>
+        /// 获取所有 LibPlcTag 标签配置
+        /// </summary>
+        public List<LibPlcTagConfiguration> GetAllLibPlcTagConfigurations()
+        {
+            var list = new List<LibPlcTagConfiguration>();
+            string sql = "SELECT * FROM LibPlcTagConfigurations ORDER BY DeviceId, TagName";
 
+            using (var cmd = new SqliteCommand(sql, _connection))
+            {
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        list.Add(new LibPlcTagConfiguration
+                        {
+                            TagId = r.GetInt32(0),
+                            DeviceId = r.GetInt32(1),
+                            TagName = r.GetString(2),
+                            TagPath = r.GetString(3),
+                            Scope = (PlcTagScope)r.GetInt32(4),
+                            ProgramName = r.IsDBNull(5) ? null : r.GetString(5),
+                            DataType = (PlcTagDataType)r.GetInt32(6),
+                            Unit = r.IsDBNull(7) ? "" : r.GetString(7),
+                            NormalMin = r.GetDouble(8),
+                            NormalMax = r.GetDouble(9),
+                            WarningMin = r.GetDouble(10),
+                            WarningMax = r.GetDouble(11),
+                            CriticalMin = r.GetDouble(12),
+                            CriticalMax = r.GetDouble(13),
+                            IsMonitored = r.GetInt32(14) == 1,
+                            SamplingInterval = r.GetInt32(15),
+                            Description = r.IsDBNull(16) ? "" : r.GetString(16),
+                            CreatedAt = DateTime.Parse(r.GetString(17)),
+                            LastTestedAt = r.IsDBNull(18) ? null : (DateTime?)DateTime.Parse(r.GetString(18)),
+                            TestSuccess = r.GetInt32(19) == 1
+                        });
+                    }
+                }
+            }
+            return list;
+        }
         public void UpdateLibPlcTag(LibPlcTagConfiguration tag)
         {
             string sql = @"UPDATE LibPlcTagConfigurations SET

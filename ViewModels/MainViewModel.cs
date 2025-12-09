@@ -47,7 +47,7 @@ namespace OpcPlcConnector.ViewModels
             _authService = authService ?? throw new ArgumentNullException(nameof(authService));
             _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
 
-            // 订阅导航服务事件
+            // 订阅导航事件（使用传入的实例，不要重新创建）
             _navigationService.Navigated += OnNavigated;
 
             System.Diagnostics.Debug.WriteLine("🏗️ MainViewModel 构造函数开始");

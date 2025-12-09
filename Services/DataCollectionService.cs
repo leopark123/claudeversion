@@ -42,16 +42,10 @@ namespace OpcPlcConnector.Services
         public event EventHandler<AlarmRecord> AlarmTriggered;
         public event EventHandler<DataCollectedEventArgs> DataCollected;
 
-        #region 事件
-
-       
-
         /// <summary>
         /// 采集状态变化事件
         /// </summary>
         public event EventHandler<bool> CollectionStateChanged;
-
-        #endregion
 
         #endregion
 
@@ -572,10 +566,10 @@ namespace OpcPlcConnector.Services
         /// <summary>
         /// 数据采集事件参数
         /// </summary>
-       
+
 
         #endregion
-    } 
+    }
     public class DataCollectedEventArgs : EventArgs
     {
         /// <summary>
@@ -607,6 +601,11 @@ namespace OpcPlcConnector.Services
         /// 通信模式
         /// </summary>
         public CommunicationMode CommunicationMode { get; set; }
+
+        /// <summary>
+        /// 是否处于报警状态
+        /// </summary>
+        public bool IsAlarm { get; set; }
     }
     #endregion
 }
